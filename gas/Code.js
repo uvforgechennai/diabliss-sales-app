@@ -1802,7 +1802,7 @@ function computeMISData(type) {
   if (type === 'daily') { periodLabel = 'Daily Report — ' + Utilities.formatDate(now, tz, 'dd MMM yyyy'); }
   else if (type === 'yesterday_compare') { periodLabel = 'Yesterday'; now.setDate(now.getDate()-1); }
   else if (type === 'weekly') { const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate()-7); periodLabel = 'Weekly Report — ' + Utilities.formatDate(weekAgo, tz, 'dd/MM/yyyy') + ' to ' + Utilities.formatDate(now, tz, 'dd/MM/yyyy'); }
-  else { const monthStart = new Date(now.getFullYear(), now.getMonth(), 1); periodLabel = 'Monthly Report — ' + Utilities.formatDate(monthStart, tz, 'MMM yyyy'); }
+  else { const prevMonthRef = new Date(now.getFullYear(), now.getMonth() - 1, 1); periodLabel = 'Monthly Report — ' + Utilities.formatDate(prevMonthRef, tz, 'MMM yyyy'); }
   const filtered = [];
   if (ordersSheet && ordersSheet.getLastRow() >= 2) {
     const rows = ordersSheet.getDataRange().getValues();
@@ -1810,7 +1810,8 @@ function computeMISData(type) {
     const yesterday = new Date(now); if (type !== 'yesterday_compare') yesterday.setDate(yesterday.getDate()-1);
     const yStr = Utilities.formatDate(yesterday, tz, 'yyyy-MM-dd');
     const weekAgoStr = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate()-7), tz, 'yyyy-MM-dd');
-    const monthStartStr = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth(), 1), tz, 'yyyy-MM-dd');
+    const monthStartStr = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth() - 1, 1), tz, 'yyyy-MM-dd');
+    const monthEndStr = Utilities.formatDate(new Date(now.getFullYear(), now.getMonth(), 0), tz, 'yyyy-MM-dd');
     const todayStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
@@ -1822,7 +1823,7 @@ function computeMISData(type) {
       if (type === 'daily' && rowDateStr !== todayStr) continue;
       if (type === 'yesterday_compare' && rowDateStr !== yStr) continue;
       if (type === 'weekly' && (rowDateStr < weekAgoStr || rowDateStr > todayStr)) continue;
-      if (type === 'monthly' && rowDateStr < monthStartStr) continue;
+      if (type === 'monthly' && (rowDateStr < monthStartStr || rowDateStr > monthEndStr)) continue;
       filtered.push({ row: r });
     }
   }

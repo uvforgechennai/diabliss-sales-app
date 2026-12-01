@@ -1,11 +1,11 @@
-const CACHE="diabliss-v1.7.200",ASSETS=["./","./index.html","./Diabliss_Logo-01.png","./pricing.js?v=1.7.200","./app-core.js?v=1.7.200","./app-ui-helpers.js?v=1.7.200","./app-visit-flow.js?v=1.7.200","./app-admin-master.js?v=1.7.200","./app-dash-reports.js?v=1.7.200","./app-corrections.js?v=1.7.200","./app-targets-expenses.js?v=1.7.200","./app-ledger-invoice.js?v=1.7.200","./app-data-sync.js?v=1.7.200","./app-features-new.js?v=1.7.200","./app-features-v2.js?v=1.7.200","./app-chatbot.js?v=1.7.200","./mis-report.html"];self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(e=>e.addAll(ASSETS)).then(()=>self.skipWaiting()))}),self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(e=>Promise.all(e.filter(e=>e!==CACHE).map(e=>caches.delete(e)))).then(()=>self.clients.claim()))}),self.addEventListener("fetch",e=>{
+const CACHE="diabliss-v1.7.201",ASSETS=["./","./index.html","./Diabliss_Logo-01.png","./pricing.js?v=1.7.201","./app-core.js?v=1.7.201","./app-ui-helpers.js?v=1.7.201","./app-visit-flow.js?v=1.7.201","./app-admin-master.js?v=1.7.201","./app-dash-reports.js?v=1.7.201","./app-corrections.js?v=1.7.201","./app-targets-expenses.js?v=1.7.201","./app-ledger-invoice.js?v=1.7.201","./app-data-sync.js?v=1.7.201","./app-features-new.js?v=1.7.201","./app-features-v2.js?v=1.7.201","./app-chatbot.js?v=1.7.201","./mis-report.html"];self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(e=>e.addAll(ASSETS)).then(()=>self.skipWaiting()))}),self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(e=>Promise.all(e.filter(e=>e!==CACHE).map(e=>caches.delete(e)))).then(()=>self.clients.claim()))}),self.addEventListener("fetch",e=>{
   if("GET"!==e.request.method)return;
   const t=new URL(e.request.url),s=t.searchParams.get("action");
   if(t.pathname.includes("script.google.com")&&s&&["getFiles","getProductPhotos","getOfficerLocations","getCompanyFiles"].includes(s)){
     e.respondWith(caches.open(CACHE).then(t=>t.match(e.request).then(s=>{const a=fetch(e.request).then(s=>(s.ok&&t.put(e.request,s.clone()),s)).catch(()=>s);return s||a})));
     return;
   }
-  if(t.pathname.includes("script.google.com")||t.pathname.includes("googleapis.com")||t.searchParams.has("action"))return;
+  if(t.pathname.includes("script.google.com")||t.pathname.includes("googleapis.com")||t.hostname.includes("supabase.co")||t.searchParams.has("action"))return;
   // Detect page-load requests several ways — "mode" alone isn't reliably reported
   // as "navigate" by every Android WebView/Chrome build for an installed PWA, so
   // a single-signal check can silently never fire on some devices.

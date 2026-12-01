@@ -2324,6 +2324,7 @@ function syncOrdersToSupabase() {
 
     const rows = sheet.getDataRange().getValues();
     const batch = [];
+    const cancelledIds = [];
 
     const seenIds = new Set();
     for (let i = 1; i < rows.length; i++) {
@@ -2331,8 +2332,10 @@ function syncOrdersToSupabase() {
       const id = String(r[ORDER_COL.id]||'').trim();
       if (!id) continue;
       if (seenIds.has(id)) continue; // skip duplicate IDs
-      if (String(r[ORDER_COL.notes]||'').includes('CANCELLED')) continue;
-      if (String(r[ORDER_COL.id]||'').toUpperCase().includes('CANCELLED')) continue;
+      // cancelOrder() marks a row by writing 'CANCELLED' into the Synced At
+      // column (ORDER_COL.syncedAt) — that's the column to check here, not
+      // Notes or ID, which cancelOrder() never touches.
+      if (String(r[ORDER_COL.syncedAt]||'').toUpperCase().includes('CANCELLED')) { cancelledIds.push(id); continue; }
 
       const ts = tsCellToIso_(r[ORDER_COL.date], r[ORDER_COL.time], r[ORDER_COL.syncedAt]);
       if (!ts) continue;
@@ -2375,8 +2378,6 @@ function syncOrdersToSupabase() {
       });
     }
 
-    if (!batch.length) { dbg('syncOrdersToSupabase: no rows to sync'); return; }
-
     // Send in chunks of 200 rows
     const CHUNK = 200;
     for (let i = 0; i < batch.length; i += CHUNK) {
@@ -2386,7 +2387,20 @@ function syncOrdersToSupabase() {
         dbg('syncOrdersToSupabase error chunk ' + i + ': ' + res.code + ' ' + res.body.slice(0,200));
       }
     }
-    dbg('syncOrdersToSupabase: synced ' + batch.length + ' rows OK');
+
+    // Remove any order that was already synced before being cancelled —
+    // an upsert alone never removes a row, so a cancellation made after the
+    // first sync would otherwise live on in Supabase forever.
+    const DCHUNK = 100;
+    for (let i = 0; i < cancelledIds.length; i += DCHUNK) {
+      const chunk = cancelledIds.slice(i, i + DCHUNK);
+      const res = supabaseRequest_('DELETE', 'orders?id=in.(' + chunk.join(',') + ')', null);
+      if (res.code < 200 || res.code > 299) {
+        dbg('syncOrdersToSupabase delete-cancelled error chunk ' + i + ': ' + res.code + ' ' + res.body.slice(0,200));
+      }
+    }
+
+    dbg('syncOrdersToSupabase: synced ' + batch.length + ' rows OK, removed ' + cancelledIds.length + ' cancelled');
   } catch(e) {
     dbg('syncOrdersToSupabase exception: ' + e.message);
   }
